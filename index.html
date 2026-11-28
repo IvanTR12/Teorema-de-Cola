@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Práctica de Teoría de Colas — Planta de pintura</title>
+<meta name="description" content="Ejercicio guiado M/M/1 vs M/M/2 vs M/D/1 con POM-QM for Windows">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Práctica: Teoría de Colas en una planta automotriz">
+<meta property="og:description" content="Ejercicio guiado M/M/1 vs M/M/2 vs M/D/1 con POM-QM for Windows">
+<meta property="og:image" content="https://TU-DOMINIO/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear, encouraging plant work-sheet for classmates; precise, no fluff.
+   IDEA: the job card of a paint-and-seal station: chassis queue up, booth paints them.
+   PICTURE: a side-view line drawing of chassis waiting, entering the booth and leaving painted red.
+   COLOUR and TYPE: white floor, graphite ink, primer-grey planes, automotive paint red as the one accent; Barlow Semi Condensed + Barlow.
+   LAYOUT: single 1000px column of numbered stations, inputs beside each step, answers folded under. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131416);--ink:light-dark(#17191c,#ececea);--mute:light-dark(#5d6168,#a4a8ad);
+--plane:light-dark(#eceeea,#1f2124);--line:light-dark(#d6d9d3,#33363a);--red:light-dark(#b8132b,#ff5d6c);
+--ok:light-dark(#0b7a44,#4fd18f);--steel:light-dark(#9aa0a6,#6c7278);--steel2:light-dark(#c3c8cc,#8b9196);--field:light-dark(#fff,#191b1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5.4vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:700;margin-bottom:12px}
+h3{font-size:20px;font-weight:600;margin:18px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.wrap{max-width:1000px;margin:0 auto}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.plane{background:var(--plane)}
+.kick{color:var(--mute);font-size:15px;margin:10px 0 0}
+.lead{font-size:18px;margin-top:14px}
+.fig{position:relative;aspect-ratio:64/22;min-height:170px;margin:22px 0 8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:600 13px Barlow,sans-serif;fill:var(--ink)}
+.fig .sm{font-weight:500;fill:var(--mute)}
+.mover{animation:drive 6s linear infinite}
+@keyframes drive{0%{transform:translateX(0);opacity:0}8%{opacity:1}100%{transform:translateX(150px)}}
+@media(prefers-reduced-motion:reduce){.mover{animation:none}}
+.data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line);margin:14px 0 22px}
+.data div{background:var(--bg);padding:12px 14px}
+.data b{display:block;font:700 26px "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+.data span{color:var(--mute);font-size:14px}
+@media(max-width:600px){.data{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14.5px}
+td.n,th.n{text-align:right;white-space:nowrap}
+.q{border-left:4px solid var(--red);padding:12px 16px;background:var(--plane);font-weight:600;margin-top:16px}
+nav.scroll{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}
+@media(max-width:900px){nav.scroll{position:static}}
+nav a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+.step{display:flex;align-items:baseline;gap:12px}
+.num{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font:700 19px "Barlow Semi Condensed",sans-serif;transform:translateY(-4px)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:14px 0;align-items:end}
+label{display:block;font-size:14.5px;color:var(--mute);font-weight:500;margin-bottom:4px}
+input,select{font:16px Barlow,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input.good{border-color:var(--ok)}input.bad{border-color:var(--red)}
+.st{display:block;font-size:13.5px;min-height:20px;margin-top:3px}
+.st.good{color:var(--ok)}.st.bad{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 18px;border-radius:6px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.score{font-weight:600}
+details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;list-style-position:inside}
+details>div{padding:4px 16px 14px}
+.eq{font-variant-numeric:tabular-nums}
+.eq p{margin:4px 0}
+.hl{color:var(--red);font-weight:700}
+.warn{padding:10px 14px;border-radius:6px;background:var(--plane);margin:8px 0}
+ol.steps li{margin:6px 0}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+@media(max-width:760px){.lab{grid-template-columns:1fr}}
+.big{font:700 clamp(40px,7vw,60px)/1 "Barlow Semi Condensed",sans-serif;color:var(--red);white-space:nowrap}
+.bars div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:6px 0;font-variant-numeric:tabular-nums}
+.bars i{display:block;height:22px;background:var(--steel2);border-radius:3px}
+.bars .best i{background:var(--red)}
+.bars span:last-child{text-align:right;white-space:nowrap}
+blockquote{margin:0;font:600 clamp(24px,3.4vw,34px)/1.15 "Barlow Semi Condensed",sans-serif;max-width:28ch}
+ul.fb{list-style:none;padding:0;margin:14px 0;display:grid;gap:6px}
+ul.fb li{padding:8px 12px;border-radius:6px;background:var(--plane);border-left:4px solid var(--line)}
+ul.fb li.good{border-color:var(--ok)}ul.fb li.bad{border-color:var(--red)}
+ul.fb li b{margin-right:6px}ul.fb li.good b{color:var(--ok)}ul.fb li.bad b{color:var(--red)}
+.ok-note{padding:10px 14px;border-radius:6px;background:var(--plane);border-left:4px solid var(--ok);margin:10px 0}
+td .sm{color:var(--mute);font-size:13.5px;white-space:normal}
+.res td.eq{color:var(--mute)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>Práctica: teoría de colas en una planta automotriz</h1>
+<p class="kick">Grupo N° 4 · Maestría en Gerencia · Técnicas Cualitativas y Cuantitativas</p>
+<p class="lead">En cada paso eliges el modelo y cargas los datos iniciales, igual que en POM-QM. La página revisa cada dato, te explica por qué está bien o mal, y calcula los resultados con el desarrollo completo.</p>
+
+<div class="fig" aria-label="Chasis llegando a la cola, entrando a la cabina de pintura y saliendo pintados">
+<svg viewBox="0 0 640 220" preserveAspectRatio="xMidYMid meet" role="img">
+<defs>
+<g id="car"><rect x="0" y="12" width="58" height="16" rx="4" fill="var(--steel)"/><path d="M13 12 L21 1 H40 L48 12Z" fill="var(--steel2)"/><rect x="2" y="12" width="54" height="3" fill="var(--steel2)" opacity=".6"/><circle cx="15" cy="30" r="6.5" fill="var(--ink)"/><circle cx="44" cy="30" r="6.5" fill="var(--ink)"/></g>
+<g id="carR"><rect x="0" y="12" width="58" height="16" rx="4" fill="var(--red)"/><path d="M13 12 L21 1 H40 L48 12Z" fill="var(--red)" opacity=".8"/><rect x="2" y="12" width="54" height="3" fill="#fff" opacity=".35"/><circle cx="15" cy="30" r="6.5" fill="var(--ink)"/><circle cx="44" cy="30" r="6.5" fill="var(--ink)"/></g>
+</defs>
+<rect x="0" y="168" width="640" height="6" fill="var(--line)"/>
+<text x="8" y="40">Llegadas</text><text x="8" y="58" class="sm">Poisson · λ = 9/h</text>
+<path d="M14 120 H70" stroke="var(--mute)" stroke-width="2" marker-end="url(#a)"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<use href="#car" x="86" y="128"/><use href="#car" x="156" y="128"/><use href="#car" x="226" y="128"/>
+<text x="150" y="104">Cola (Lq)</text><text x="150" y="88" class="sm">espera · Cw = $60/h</text>
+<g class="mover"><use href="#car" x="296" y="128"/></g>
+<rect x="330" y="70" width="150" height="98" fill="var(--plane)" stroke="var(--ink)" stroke-width="2"/>
+<path d="M330 70 L405 46 L480 70" fill="var(--plane)" stroke="var(--ink)" stroke-width="2"/>
+<g fill="var(--red)"><rect x="362" y="70" width="6" height="14"/><rect x="402" y="70" width="6" height="14"/><rect x="442" y="70" width="6" height="14"/></g>
+<g stroke="var(--red)" stroke-width="1.5" opacity=".55"><path d="M365 86 l-10 26 M365 86 l10 26 M405 86 l-10 26 M405 86 l10 26 M445 86 l-10 26 M445 86 l10 26"/></g>
+<text x="352" y="38">Cabina · μ = 12/h</text><text x="352" y="22" class="sm">pintura y sellado · Cs = $40/h</text>
+<use href="#carR" x="500" y="128"/><use href="#carR" x="572" y="128" opacity=".55"/>
+<text x="520" y="104">Salida</text>
+</svg>
+</div>
+
+<div class="data">
+<div><b>λ = 9</b><span>chasis por hora (Poisson)</span></div>
+<div><b>μ = 12</b><span>chasis por hora, 1 cabina (exponencial)</span></div>
+<div><b>Cw = $60</b><span>por hora por chasis en cola (WIP)</span></div>
+<div><b>Cs = $40</b><span>por hora por cabina</span></div>
+</div>
+
+<h3>La gerencia compara tres escenarios</h3>
+<table class="stack">
+<thead><tr><th>Escenario</th><th>Modelo</th><th>Descripción</th><th class="n">Costo de servicio</th></tr></thead>
+<tbody>
+<tr><td>Actual</td><td>M/M/1</td><td>1 cabina</td><td class="n">$40/h</td></tr>
+<tr><td>Opción A</td><td>M/M/2</td><td>2 cabinas idénticas en paralelo</td><td class="n">2 × $40 = $80/h</td></tr>
+<tr><td>Opción B</td><td>M/D/1</td><td>Cabina automatizada, 5 min fijos por chasis (μ = 12, σ = 0)</td><td class="n">$50/h</td></tr>
+</tbody></table>
+<p class="q">Pregunta gerencial: ¿qué escenario tiene el menor costo total por hora?</p>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#formulario">Formulario</a><a href="#paso1">Paso 1</a><a href="#paso2">Paso 2</a><a href="#paso3">Paso 3</a><a href="#paso4">Decisión</a><a href="#pom">POM-QM</a><a href="#extra">Ejercicio extra</a><a href="#repaso">Repaso</a><a href="#lab">Laboratorio</a>
+</nav>
+
+<section class="band plane" id="formulario"><div class="wrap">
+<h2>Formulario</h2>
+<table class="stack">
+<thead><tr><th>Modelo</th><th>Fórmulas</th></tr></thead>
+<tbody>
+<tr><td>Todos</td><td>ρ = λ / (s·μ) · Little: L = λW, Lq = λWq · CT = s·Cs + Lq·Cw</td></tr>
+<tr><td>M/M/1</td><td>L = λ/(μ−λ) · Lq = λ²/[μ(μ−λ)] · W = 1/(μ−λ) · Wq = λ/[μ(μ−λ)] · P0 = 1−ρ</td></tr>
+<tr><td>M/M/s</td><td>P0 = [ Σ<sub>n=0</sub><sup>s−1</sup> rⁿ/n! + rˢ/(s!(1−ρ)) ]⁻¹ con r = λ/μ · Lq = P0·rˢ·ρ / [s!(1−ρ)²] · Wq = Lq/λ · L = Lq + r</td></tr>
+<tr><td>M/D/1</td><td>Lq = λ² / [2μ(μ−λ)] (la mitad que en M/M/1) · Wq = Lq/λ · W = Wq + 1/μ</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="paso1"><div class="wrap">
+<h2 class="step"><span class="num">1</span>Sistema actual (M/M/1)</h2>
+<p>Elige el modelo y carga los datos iniciales del sistema actual. La página revisa cada dato, te dice por qué está bien o mal, y calcula ρ, Lq, L, Wq, W, P0 y el costo total.</p>
+<div data-sc="p1"></div>
+</div></section>
+
+<section class="band" id="paso2"><div class="wrap">
+<h2 class="step"><span class="num">2</span>Opción A: dos cabinas (M/M/2)</h2>
+<p>Carga los datos de la opción con dos cabinas idénticas en paralelo. Ojo con cómo se ingresa el costo de servicio.</p>
+<div data-sc="p2"></div>
+</div></section>
+
+<section class="band" id="paso3"><div class="wrap">
+<h2 class="step"><span class="num">3</span>Opción B: automatización (M/D/1)</h2>
+<p>Carga los datos de la cabina automatizada de 5 minutos fijos por chasis. Al final compara Lq y Wq con el M/M/1.</p>
+<div data-sc="p3"></div>
+</div></section>
+
+<section class="band plane" id="paso4"><div class="wrap">
+<h2 class="step"><span class="num">4</span>Decisión</h2>
+<p>La tabla se llena sola cuando un paso tiene todos los datos correctos. Con ella, elige el escenario.</p>
+<div class="scroll"><table id="dec">
+<thead><tr><th></th><th class="n">M/M/1</th><th class="n">M/M/2</th><th class="n">M/D/1</th></tr></thead>
+<tbody></tbody></table></div>
+<div class="fields" style="max-width:360px"><div><label for="choice">Escenario de menor costo total</label>
+<select id="choice"><option value="">Elige…</option><option value="p1">Actual · M/M/1</option><option value="p2">Opción A · M/M/2</option><option value="p3">Opción B · M/D/1</option></select></div></div>
+<div class="row"><button id="b-dec">Comprobar decisión</button></div>
+<div id="fb-dec" aria-live="polite"></div>
+</div></section>
+
+<section class="band" id="pom"><div class="wrap">
+<h2>Comprobación en POM-QM for Windows 5</h2>
+<ol class="steps">
+<li><b>Module → Waiting Lines</b></li>
+<li><b>File → New</b> y elegir el modelo: M/M/1 (Single Channel Model), M/M/s (Multiple Channel Model) o M/D/1 (Constant Service Time Model).</li>
+<li>En la ventana de creación: <b>Time unit = hours</b> y <b>Cost analysis = Use costs</b>.</li>
+<li>Cargar los mismos datos que validaste arriba.</li>
+<li><b>Solve</b> y comparar con los resultados de esta página.</li>
+</ol>
+<details><summary>Ver la tabla de datos para POM-QM</summary><div>
+<table class="stack">
+<thead><tr><th>Campo</th><th class="n">M/M/1</th><th class="n">M/M/2</th><th class="n">M/D/1</th></tr></thead>
+<tbody>
+<tr><td>Arrival rate (λ)</td><td class="n">9</td><td class="n">9</td><td class="n">9</td></tr>
+<tr><td>Service rate (μ)</td><td class="n">12</td><td class="n">12</td><td class="n">12</td></tr>
+<tr><td>Number of servers</td><td class="n">1</td><td class="n">2</td><td class="n">—</td></tr>
+<tr><td>Server cost</td><td class="n">40</td><td class="n">40 (por servidor)</td><td class="n">50</td></tr>
+<tr><td>Waiting cost</td><td class="n">60</td><td class="n">60</td><td class="n">60</td></tr>
+</tbody></table></div></details>
+<p class="warn">QM entrega los tiempos en horas: multiplica × 60 para obtener minutos.</p>
+<p class="warn">En M/M/2 el Server cost es por servidor (40, no 80).</p>
+<p class="warn">Si el costo total te da $220 / $132,36 / $162,50, QM está cobrando la espera sobre L (todo el sistema) en vez de Lq. La recomendación es la misma.</p>
+</div></section>
+
+<section class="band plane" id="extra"><div class="wrap">
+<h2>Ejercicio extra: taquilla bancaria (M/M/1)</h2>
+<p>Llegan 12 clientes por hora y el cajero atiende 15 por hora. Carga el modelo y los datos para obtener ρ, L, Lq, W y Wq.</p>
+<div data-sc="bank"></div>
+</div></section>
+
+<section class="band" id="repaso"><div class="wrap">
+<h2>Preguntas de repaso</h2>
+<p>Piensa tu respuesta antes de abrir cada una.</p>
+<div id="faq"></div>
+</div></section>
+
+<section class="band plane" id="lab"><div class="wrap">
+<h2>Laboratorio: cambia los datos</h2>
+<p>Prueba otros valores y mira cómo responde la cola. Útil para la pregunta 5 y para inventar ejercicios nuevos.</p>
+<div class="lab">
+<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0">
+<div><label for="l-m">Modelo</label><select id="l-m"><option value="mms">M/M/s</option><option value="md1">M/D/1</option></select></div>
+<div><label for="l-s">Servidores (s)</label><input id="l-s" type="number" min="1" max="10" step="1" value="1" inputmode="numeric"></div>
+<div><label for="l-l">λ por hora</label><input id="l-l" type="number" min="0" step="0.5" value="9" inputmode="decimal"></div>
+<div><label for="l-u">μ por hora</label><input id="l-u" type="number" min="0.1" step="0.5" value="12" inputmode="decimal"></div>
+<div><label for="l-cs">Cs $/h por servidor</label><input id="l-cs" type="number" min="0" step="1" value="40" inputmode="decimal"></div>
+<div><label for="l-cw">Cw $/h por unidad en cola</label><input id="l-cw" type="number" min="0" step="1" value="60" inputmode="decimal"></div>
+</div>
+<div>
+<div class="big" id="l-ct">—</div>
+<p class="kick" style="margin:6px 0 14px">costo total por hora (s·Cs + Lq·Cw)</p>
+<table><tbody id="l-out"></tbody></table>
+<h3>Costo total según número de servidores (M/M/s)</h3>
+<div class="bars" id="l-bars"></div>
+</div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<blockquote>“Cada minuto de espera es una decisión. Gestionarla es rentabilidad.”</blockquote>
+<p class="kick">Grupo N° 4 · Maestría en Gerencia</p>
+</div></footer>
+
+<script>
+{
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:d}):'—';
+const f4=x=>fmt(x,4);
+const fm=x=>Number.isFinite(x)?x.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const fact=n=>n<=1?1:n*fact(n-1);
+const mms=(l,u,s)=>{const r=l/u,p=r/s;if(p>=1)return null;let sum=0;for(let n=0;n<s;n++)sum+=r**n/fact(n);
+ const last=r**s/(fact(s)*(1-p)),P0=1/(sum+last);const Lq=P0*r**s*p/(fact(s)*(1-p)**2);const Wq=Lq/l;return{r,rho:p,sum,last,P0,Lq,L:Lq+r,Wq,W:Wq+1/u}};
+const md1=(l,u)=>{const p=l/u;if(p>=1)return null;const Lq=l*l/(2*u*(u-l)),Wq=Lq/l;return{rho:p,P0:1-p,Lq,L:Lq+p,Wq,W:Wq+1/u}};
+const B=mms(9,12,2);
+const $=id=>document.getElementById(id);
+const num=s=>{s=String(s).trim().replace(/\s|\$/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s)};
+const near=(a,b)=>Math.abs(a-b)<=Math.max(Math.abs(b)*0.01,0.002);
+const MODELS={mm1:'M/M/1',mms:'M/M/s',md1:'M/D/1'};
+
+const SC={
+ p1:{n:1,art:'la',oc:'ocupada',t:'chasis',srv:'cabina',model:'mm1',e:{l:9,u:12,s:1,cs:40,cw:60},
+  mOk:'Llegadas Poisson (M), servicio exponencial (M) y 1 cabina: M/M/1.',
+  mBad:'El sistema actual tiene llegadas Poisson, servicio exponencial y una sola cabina. En notación de Kendall (llegadas/servicio/servidores) eso es M/M/1.',
+  sWhy:'el sistema actual tiene una sola cabina.'},
+ p2:{n:2,art:'la',oc:'ocupada',t:'chasis',srv:'cabina',model:'mms',e:{l:9,u:12,s:2,cs:40,cw:60},
+  mOk:'Llegadas Poisson, servicio exponencial y varias cabinas en paralelo: M/M/s, aquí con s = 2.',
+  mBad:'Con dos cabinas en paralelo el modelo es M/M/s (s = 2). M/M/1 solo sirve para un servidor y M/D/1 para servicio de tiempo fijo.',
+  sWhy:'la opción A tiene 2 cabinas idénticas en paralelo.'},
+ p3:{n:3,art:'la',oc:'ocupada',t:'chasis',srv:'cabina',model:'md1',e:{l:9,u:12,s:1,cs:50,cw:60},
+  mOk:'Tiempo de servicio fijo (σ = 0) es la D de “determinístico”: M/D/1.',
+  mBad:'La cabina automatizada tarda siempre 5 minutos: el servicio es constante (D), no exponencial (M). Corresponde M/D/1.',
+  sWhy:'es una sola cabina automatizada.'},
+ bank:{n:0,art:'el',oc:'ocupado',t:'clientes',srv:'cajero',model:'mm1',e:{l:12,u:15,s:1},nocost:true,
+  mOk:'Llegadas Poisson, servicio exponencial y 1 cajero: M/M/1.',
+  mBad:'Hay un solo cajero, con llegadas y atención aleatorias: M/M/1.',
+  sWhy:'hay un solo cajero.'}
+};
+
+const why={
+ l(v,c){const e=c.e;
+  if(near(v,e.l))return[1,`λ = ${e.l} ${c.t}/h es la tasa de llegadas, en las mismas unidades (horas) que μ.`];
+  if(near(v,e.l/60))return[0,`Ese valor está por minuto (${e.l}/60). Trabaja en horas, igual que μ: λ = ${e.l} por hora.`];
+  if(near(v,e.u))return[0,`Ese es μ, lo que el ${c.srv} puede atender. λ es lo que llega: ${e.l} ${c.t} por hora.`];
+  if(near(v,60/e.l))return[0,`${fmt(60/e.l)} min es el tiempo entre llegadas, no la tasa. λ = 60/${fmt(60/e.l)} = ${e.l} por hora.`];
+  return[0,`El enunciado indica que llegan ${e.l} ${c.t} por hora: λ = ${e.l}.`]},
+ u(v,c){const e=c.e;
+  if(near(v,e.u))return[1,c.model==='md1'?`5 min fijos por chasis equivalen a μ = 60/5 = 12 por hora.`:`μ = ${e.u} ${c.t}/h por ${c.srv}${e.s>1?'; el modelo ya multiplica por s':''}.`];
+  if(near(v,60/e.u))return[0,`${fmt(60/e.u)} min es el tiempo de servicio, no la tasa. μ = 60/${fmt(60/e.u)} = ${e.u} por hora.`];
+  if(near(v,e.u/60))return[0,`Ese valor está por minuto. Trabaja en horas: μ = ${e.u} por hora.`];
+  if(near(v,1/e.u))return[0,`Eso es el tiempo de servicio en horas (1/${e.u}). μ es la tasa: ${e.u} por hora.`];
+  if(e.s>1&&near(v,e.u*e.s))return[0,`μ es la tasa de una sola cabina. No la multipliques por ${e.s}: el modelo M/M/s ya considera las ${e.s} cabinas.`];
+  if(near(v,e.l))return[0,`Ese es λ (las llegadas). μ es la capacidad de servicio: ${e.u} por hora.`];
+  return[0,`El enunciado indica que cada ${c.srv} atiende ${e.u} ${c.t} por hora: μ = ${e.u}.`]},
+ s(v,c){const e=c.e;
+  if(v===e.s)return[1,`s = ${e.s}: ${c.sWhy}`];
+  return[0,`Debe ser s = ${e.s}: ${c.sWhy}`]},
+ cs(v,c){const e=c.e;
+  if(near(v,e.cs))return[1,e.s>1?`En POM-QM el Server cost es por servidor: $40. El costo de servicio total es 2 × 40 = $80/h.`:c.model==='md1'?`La cabina automatizada cuesta $50/h.`:`Cada ${c.srv} cuesta $${e.cs}/h.`];
+  if(e.s>1&&near(v,e.cs*e.s))return[0,`Se ingresa el costo de un solo servidor ($40) y el modelo lo multiplica por s. Con 80 pagarías 2 × 80 = $160/h.`];
+  if(c.model==='md1'&&near(v,40))return[0,`$40/h es la cabina actual. La cabina automatizada cuesta $50/h.`];
+  if(near(v,e.cw))return[0,`Ese es el costo de espera. El costo de servicio es $${e.cs}/h por ${c.srv}.`];
+  return[0,`El enunciado indica Cs = $${e.cs}/h por ${c.srv}.`]},
+ cw(v,c){const e=c.e;
+  if(near(v,e.cw))return[1,`Cw = $60/h por chasis en cola: el costo del inventario en proceso (WIP) que espera.`];
+  if(near(v,e.cs))return[0,`Ese es el costo de servicio. El costo de espera es $60/h por chasis en cola.`];
+  if(near(v,1))return[0,`$1 sería el costo por minuto. Trabaja en horas: Cw = $60/h.`];
+  return[0,`El enunciado indica Cw = $60/h por chasis en cola.`]}
+};
+
+const FIELDS=c=>[['l','λ, tasa de llegadas (por hora)'],['u','μ, tasa de servicio (por hora, por servidor)'],['s','Número de servidores (s)'],...(c.nocost?[]:[['cs','Cs, costo por servidor ($/h)'],['cw','Cw, costo de espera ($/h por unidad)']])];
+
+for(const el of document.querySelectorAll('[data-sc]')){const id=el.dataset.sc,c=SC[id];
+ el.innerHTML='<div class="fields"><div><label for="f-'+id+'-m">Modelo</label><select id="f-'+id+'-m"><option value="">Elige…</option>'+
+  Object.entries(MODELS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div>'+
+  FIELDS(c).map(([k,lab])=>'<div><label for="f-'+id+'-'+k+'">'+lab+'</label><input id="f-'+id+'-'+k+'" inputmode="decimal" autocomplete="off"></div>').join('')+
+  '</div><div class="row"><button data-run="'+id+'">Revisar y calcular</button><button class="ghost" data-clear="'+id+'">Borrar</button><span class="score" id="s-'+id+'"></span></div>'+
+  '<div id="fb-'+id+'" aria-live="polite"></div><div id="r-'+id+'"></div>';}
+
+const KEY='colas-practica-v2';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+for(const inp of document.querySelectorAll('[id^="f-"],#choice')){if(saved[inp.id]!=null)inp.value=saved[inp.id];
+ inp.addEventListener('input',()=>{saved[inp.id]=inp.value;save()});}
+
+const state={};
+const table=rows=>'<div class="scroll"><table class="stack res"><thead><tr><th>Medida</th><th>Cálculo</th><th class="n">Resultado</th></tr></thead><tbody>'+
+ rows.map(([a,b,v])=>'<tr><td>'+a+'</td><td class="eq">'+b+'</td><td class="n"><b>'+v+'</b></td></tr>').join('')+'</tbody></table></div>';
+
+function solve(m,l,u,s,c,cs,cw){const t=c.t,h=x=>f4(x)+' h = '+fmt(x*60,2)+' min';let r,rows;
+ if(m==='mm1'){r=mms(l,u,1);if(!r)return null;s=1;
+  rows=[['ρ',`λ/μ = ${fmt(l)}/${fmt(u)}`,f4(r.rho)],['L',`λ/(μ−λ) = ${fmt(l)}/(${fmt(u)}−${fmt(l)})`,f4(r.L)+' '+t],
+   ['Lq',`λ²/[μ(μ−λ)] = ${fmt(l*l)}/(${fmt(u)}·${fmt(u-l)})`,f4(r.Lq)+' '+t],['W',`1/(μ−λ) = 1/${fmt(u-l)} = ${h(r.W)}`,fmt(r.W*60)+' min'],
+   ['Wq',`λ/[μ(μ−λ)] = ${fmt(l)}/(${fmt(u)}·${fmt(u-l)}) = ${h(r.Wq)}`,fmt(r.Wq*60)+' min'],['P0',`1 − ρ = 1 − ${f4(r.rho)}`,f4(r.P0)]];}
+ else if(m==='mms'){r=mms(l,u,s);if(!r)return null;
+  const terms=Array.from({length:s},(_,n)=>n===0?'1':`${f4(r.r)}${n>1?'^'+n+'/'+n+'!':''}`).join(' + ');
+  rows=[['r',`λ/μ = ${fmt(l)}/${fmt(u)}`,f4(r.r)],['ρ',`λ/(s·μ) = ${fmt(l)}/(${s}·${fmt(u)})`,f4(r.rho)],
+   ['P0',`[${terms} + r^${s}/(${s}!·(1−ρ))]⁻¹ = [${f4(r.sum)} + ${f4(r.last)}]⁻¹`,f4(r.P0)],
+   ['Lq',`P0·r^s·ρ/[s!(1−ρ)²] = ${f4(r.P0)}·${f4(r.r**s)}·${f4(r.rho)}/[${fact(s)}·${f4((1-r.rho)**2)}]`,f4(r.Lq)+' '+t],
+   ['Wq',`Lq/λ = ${f4(r.Lq)}/${fmt(l)} = ${h(r.Wq)}`,fmt(r.Wq*60)+' min'],['L',`Lq + r = ${f4(r.Lq)} + ${f4(r.r)}`,f4(r.L)+' '+t],
+   ['W',`Wq + 1/μ = ${f4(r.Wq)} + ${f4(1/u)} = ${h(r.W)}`,fmt(r.W*60)+' min']];}
+ else{r=md1(l,u);if(!r)return null;s=1;const ref=mms(l,u,1);
+  rows=[['ρ',`λ/μ = ${fmt(l)}/${fmt(u)}`,f4(r.rho)],['Lq',`λ²/[2μ(μ−λ)] = ${fmt(l*l)}/(2·${fmt(u)}·${fmt(u-l)})`,f4(r.Lq)+' '+t],
+   ['Wq',`Lq/λ = ${f4(r.Lq)}/${fmt(l)} = ${h(r.Wq)}`,fmt(r.Wq*60)+' min'],['L',`Lq + ρ = ${f4(r.Lq)} + ${f4(r.rho)}`,f4(r.L)+' '+t],
+   ['W',`Wq + 1/μ = ${f4(r.Wq)} + ${f4(1/u)} = ${h(r.W)}`,fmt(r.W*60)+' min'],
+   ['Frente a M/M/1',`Lq M/M/1 = ${f4(ref.Lq)} · Wq M/M/1 = ${fmt(ref.Wq*60)} min`,'la mitad']];}
+ if(!c.nocost){r.CT=s*cs+r.Lq*cw;rows.push(['CT',`s·Cs + Lq·Cw = ${s}·${fmt(cs)} + ${f4(r.Lq)}·${fmt(cw)} = ${fmt(s*cs)} + ${fmt(r.Lq*cw)}`,'$'+fm(r.CT)+'/h'])}
+ return{r,rows,s};}
+
+function run(id,quiet){const c=SC[id],fb=[],v={};let ok=0,n=0,missing=false;
+ const m=$('f-'+id+'-m').value;n++;
+ if(!m){missing=true;fb.push(['',`Modelo: elige uno.`])}else if(m===c.model){ok++;fb.push([1,'Modelo '+MODELS[m]+': '+c.mOk])}else fb.push([0,'Modelo '+MODELS[m]+': '+c.mBad]);
+ for(const [k,lab] of FIELDS(c)){n++;const inp=$('f-'+id+'-'+k),x=num(inp.value);inp.classList.remove('good','bad');
+  const name=lab.split(',')[0];
+  if(Number.isNaN(x)){missing=true;fb.push(['',name+': falta este dato.']);continue}
+  v[k]=x;const [g,msg]=why[k](x,c);inp.classList.add(g?'good':'bad');if(g)ok++;fb.push([g,name+' = '+fmt(x,4)+'. '+msg]);}
+ const sel=$('f-'+id+'-m');sel.classList.remove('good','bad');if(m)sel.classList.add(m===c.model?'good':'bad');
+ if(quiet&&ok<n&&missing)return;
+ $('fb-'+id).innerHTML='<ul class="fb">'+fb.map(([g,t])=>'<li class="'+(g===1?'good':g===0?'bad':'')+'"><b>'+(g===1?'Bien':g===0?'Revisa':'Falta')+'</b> '+t+'</li>').join('')+'</ul>';
+ $('s-'+id).textContent=ok+' de '+n+' datos correctos';
+ const out=$('r-'+id);state[id]=null;
+ if(missing||!m){out.innerHTML='';renderDec();return}
+ if(!(v.l>0&&v.u>0&&v.s>=1&&Number.isInteger(v.s))){out.innerHTML='<p class="warn">λ y μ deben ser mayores que cero y s un entero de 1 o más para poder calcular.</p>';renderDec();return}
+ const res=solve(m,v.l,v.u,m==='mms'?v.s:1,c,v.cs,v.cw);
+ if(!res){out.innerHTML='<p class="warn">Con estos datos ρ = '+fmt(v.l/((m==='mms'?v.s:1)*v.u),3)+' ≥ 1: llega más de lo que se puede atender, la cola crece sin límite y no hay resultados. Revisa λ, μ y s.</p>';renderDec();return}
+ const all=ok===n,r=res.r;
+ let html='<h3>Resultados calculados con tus datos</h3>'+table(res.rows);
+ if(all){state[id]=r;
+  html+='<p class="ok-note"><b>Interpretación:</b> '+(res.s>1?'cada '+c.srv+' está '+c.oc:c.art+' '+c.srv+' está '+c.oc)+' el '+fmt(r.rho*100,1)+' % del tiempo; en promedio hay '+fmt(r.Lq,3)+' '+c.t+' esperando y cada uno espera '+fmt(r.Wq*60,2)+' min antes de ser atendido'+(c.nocost?'.':', con un costo total de $'+fm(r.CT)+' por hora.')+
+   (id==='p3'?' Lq y Wq son exactamente la mitad que en el M/M/1: quitar la variabilidad del servicio corta la cola a la mitad con la misma ρ.':'')+'</p>';}
+ else html+='<p class="warn">Estos resultados usan tus datos, que no coinciden del todo con el enunciado. Corrige lo marcado con “Revisa” y vuelve a calcular.</p>';
+ out.innerHTML=html;renderDec();}
+
+function clear(id){for(const el of document.querySelectorAll('[id^="f-'+id+'-"]')){el.value='';el.classList.remove('good','bad');delete saved[el.id]}
+ save();$('fb-'+id).innerHTML='';$('r-'+id).innerHTML='';$('s-'+id).textContent='';state[id]=null;renderDec();}
+
+function renderDec(){const cols=['p1','p2','p3'];
+ const rows=[['ρ',r=>f4(r.rho)],['Lq',r=>f4(r.Lq)],['Wq',r=>fmt(r.Wq*60)+' min'],['CT',r=>'$'+fm(r.CT)+'/h']];
+ const done=cols.filter(k=>state[k]);const best=done.length===3?done.reduce((a,b)=>state[a].CT<state[b].CT?a:b):null;
+ $('dec').tBodies[0].innerHTML=rows.map(([lab,f])=>'<tr><td>'+lab+'</td>'+cols.map(k=>'<td class="n'+(lab==='CT'&&k===best?' hl':'')+'">'+(state[k]?f(state[k]):'<span class="sm">completa el paso '+SC[k].n+'</span>')+'</td>').join('')+'</tr>').join('');}
+
+function decide(){const box=$('fb-dec'),ch=$('choice').value,cols=['p1','p2','p3'];
+ if(cols.some(k=>!state[k])){box.innerHTML='<p class="warn">Primero completa los pasos 1 a 3 con todos los datos correctos.</p>';return}
+ if(!ch){box.innerHTML='<p class="warn">Elige un escenario.</p>';return}
+ const [a,b,c]=cols.map(k=>state[k]);
+ const msg={p1:'<b>Revisa.</b> El sistema actual es el más caro: $'+fm(a.CT)+'/h, de los cuales $'+fm(a.Lq*60)+' son costo de espera. La cabina es barata, pero la cola de '+fmt(a.Lq)+' chasis cuesta mucho.',
+  p3:'<b>Revisa.</b> La automatización mejora el sistema actual ($'+fm(c.CT)+' frente a $'+fm(a.CT)+') porque corta la cola a la mitad, pero aún quedan '+fmt(c.Lq,3)+' chasis esperando. Dos cabinas casi eliminan la cola y cuestan menos en total.',
+  p2:'<b>Correcto: Opción A, dos cabinas (M/M/2).</b> Su costo total es $'+fm(b.CT)+'/h: ahorra $'+fm(a.CT-b.CT)+'/h frente al sistema actual ('+fmt((1-b.CT/a.CT)*100,0)+' % menos) y $'+fm(c.CT-b.CT)+'/h frente a la automatización. Aunque duplica el costo de servicio, el costo de espera cae de $'+fm(a.Lq*60)+' a $'+fm(b.Lq*60)+' por hora.'};
+ box.innerHTML='<p class="'+(ch==='p2'?'ok-note':'warn')+'">'+msg[ch]+'</p>';}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.run)run(b.dataset.run);if(b.dataset.clear)clear(b.dataset.clear);if(b.id==='b-dec')decide();});
+for(const id in SC)run(id,true);
+renderDec();
+
+const D3=mms(9,12,3);
+const faq=[
+ ['1. ¿Qué pasa si ρ ≥ 1?','Llegan más unidades de las que el sistema puede atender. La cola crece sin límite, no existe estado estable y las fórmulas dejan de valer (dan valores negativos o infinitos). Hay que aumentar μ (servicio más rápido) o s (más servidores) hasta que ρ &lt; 1; en la práctica conviene dejar holgura, porque con ρ cerca de 1 la cola explota.'],
+ ['2. ¿Cómo se estiman λ y μ en la vida real?','λ se obtiene contando llegadas por intervalo (por ejemplo, chasis por hora durante varios turnos) y promediando. μ sale de un estudio de tiempos: se cronometran muchos servicios y μ = 1 / tiempo medio. Luego se verifica que los datos se ajusten a Poisson y exponencial (prueba chi-cuadrado o Kolmogorov-Smirnov); si el servicio es casi constante, corresponde M/D/1.'],
+ ['3. ¿Cómo se cuantifica el costo de espera?','Se asigna un costo por unidad y por hora de espera: en una planta, el costo del inventario en proceso (capital inmovilizado, espacio, manipulación), los retrasos que se transmiten a la línea siguiente y las horas extra. Con clientes, las ventas perdidas y la pérdida de imagen. Ese Cw se multiplica por Lq (o por L, si se cobra todo el tiempo en el sistema).'],
+ ['4. ¿Por qué M/D/1 reduce la cola exactamente a la mitad?','Por la fórmula de Pollaczek-Khinchine: Lq = (λ²σ² + ρ²) / [2(1−ρ)]. Con servicio exponencial σ = 1/μ y queda ρ²/(1−ρ) (M/M/1). Con servicio constante σ = 0 y queda ρ²/[2(1−ρ)], justo la mitad. La cola no la produce solo la carga, sino la variabilidad: quitarla del servicio elimina la mitad de la espera.'],
+ ['5. ¿Por qué no poner 3 cabinas?','Con 3 cabinas Lq baja a '+fmt(D3.Lq,4)+' y el costo total sube a $'+fm(120+D3.Lq*60)+'/h. La tercera cabina cuesta $40/h pero solo ahorra $'+fm((B.Lq-D3.Lq)*60)+'/h de espera. Pasado el óptimo, cada servidor adicional cuesta más de lo que ahorra: el costo total tiene forma de U y su mínimo está en s = 2.']
+];
+document.getElementById('faq').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'</summary><div><p>'+a+'</p></div></details>').join('');
+
+function lab(){const m=$('l-m').value,s=m==='md1'?1:Math.max(1,Math.min(10,Math.round(num($('l-s').value)||1)));
+ $('l-s').disabled=m==='md1';const l=num($('l-l').value),u=num($('l-u').value),cs=num($('l-cs').value)||0,cw=num($('l-cw').value)||0;
+ const out=$('l-out');
+ if(!(l>0&&u>0)){$('l-ct').textContent='—';out.innerHTML='<tr><td>Escribe λ y μ mayores que cero.</td></tr>';$('l-bars').innerHTML='';return}
+ const r=m==='md1'?md1(l,u):mms(l,u,s);
+ if(!r){$('l-ct').textContent='ρ ≥ 1';out.innerHTML='<tr><td>Sistema inestable: ρ = '+fmt(l/(s*u),3)+'. La cola crece sin límite; agrega servidores o aumenta μ.</td></tr>'}
+ else{$('l-ct').textContent='$'+fm(s*cs+r.Lq*cw);
+  out.innerHTML=[['ρ (utilización)',fmt(r.rho,4)],['P0',fmt(r.P0,4)],['Lq',fmt(r.Lq,4)],['L',fmt(r.L,4)],['Wq',fmt(r.Wq*60,2)+' min'],['W',fmt(r.W*60,2)+' min']]
+   .map(([a,b])=>'<tr><td>'+a+'</td><td class="n">'+b+'</td></tr>').join('')}
+ const rows=[];for(let k=1;k<=5;k++){const q=mms(l,u,k);if(q)rows.push([k,k*cs+q.Lq*cw])}
+ if(!rows.length){$('l-bars').innerHTML='<p>Con hasta 5 servidores el sistema sigue inestable.</p>';return}
+ const mx=Math.max(...rows.map(x=>x[1])),mn=Math.min(...rows.map(x=>x[1]));
+ $('l-bars').innerHTML=rows.map(([k,v])=>'<div class="'+(v===mn?'best':'')+'"><span>s = '+k+'</span><i style="width:'+(v/mx*100).toFixed(1)+'%"></i><span>$'+fm(v)+'</span></div>').join('');}
+for(const id of ['l-m','l-s','l-l','l-u','l-cs','l-cw'])$(id).addEventListener('input',lab);
+lab();
+}
+</script>
+</body>
+</html>
